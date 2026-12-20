@@ -1,4 +1,4 @@
-﻿namespace FazApp.Result;
+﻿namespace FazApps.Result;
 
 public abstract class BaseResult : IResult
 {

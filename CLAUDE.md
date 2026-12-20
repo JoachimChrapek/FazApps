@@ -27,7 +27,7 @@ dotnet test --solution FazApps.sln
 
 ## Versioning rule
 
-SemVer. **Once a package is at 1.0.0, a breaking change to its public API is a new major version**, no exceptions. `FazApp.Result` is already past 1.0.0-equivalent maturity (continuing from 0.1.7 on nuget.org); treat any change to its public surface the same way.
+SemVer. **Once a package is at 1.0.0, a breaking change to its public API is a new major version**, no exceptions. `FazApps.Result`'s predecessor (`FazApp.Result`, singular, up to 0.1.7) stays published on nuget.org under its old id but isn't maintained from this repo; `FazApps.Result` is a distinct package id and starts fresh at 1.0.0 like the rest.
 
 ## Releasing
 

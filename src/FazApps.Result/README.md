@@ -1,11 +1,11 @@
-# FazApp.Result
+# FazApps.Result
 
 Yet another Result pattern implementation. Heavily based on [ErrorOr by amantinband](https://github.com/amantinband/error-or), with the addition of a non-generic `Result` class alongside the generic `Result<TValue>`.
 
 ## Usage
 
 ```csharp
-using FazApp.Result;
+using FazApps.Result;
 
 public Result RegisterClientAgent(Guid agentId)
 {

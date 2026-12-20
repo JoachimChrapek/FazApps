@@ -8,7 +8,7 @@ Shared .NET libraries, published as NuGet packages and consumed by [LifeManageme
 | [FazApps.Logging](src/FazApps.Logging) | Serilog bootstrap/host wiring and `ILogger` extensions. |
 | [FazApps.Utilities](src/FazApps.Utilities) | Small general-purpose helpers (currently a URL combiner). |
 | [FazApps.Versioning](src/FazApps.Versioning) | A `SemanticVersion` value type. |
-| [FazApp.Result](src/FazApp.Result) | A Result-pattern implementation (note the singular package id, `FazApp.Result`). |
+| [FazApps.Result](src/FazApps.Result) | A Result-pattern implementation. |
 
 Each package's own README has a usage example.
 
@@ -29,7 +29,7 @@ A local build always carries `<Version>0.0.0-dev</Version>` from `Directory.Buil
 
 ## Releasing
 
-Releases are driven by git tags of the form `<PackageId>/<version>`, e.g. `FazApps.Json/1.0.0` or `FazApp.Result/0.1.8`. Pushing such a tag:
+Releases are driven by git tags of the form `<PackageId>/<version>`, e.g. `FazApps.Json/1.0.0` or `FazApps.Result/1.0.0`. Pushing such a tag:
 
 1. runs the whole solution's tests,
 2. packs `src/<PackageId>/<PackageId>.csproj` with `-p:Version=<version>`,
