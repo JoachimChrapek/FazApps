@@ -37,6 +37,8 @@ Releases are driven by git tags of the form `<PackageId>/<version>`, e.g. `FazAp
 
 See `.github/workflows/release.yml`.
 
+**Push one release tag at a time** (`git push origin <tag>`). GitHub Actions reliably triggers the workflow for a single tag push; pushing several tags in one `git push` command was observed to trigger no runs at all for any of them. If that happens, use `workflow_dispatch` (`gh workflow run release.yml -f package=<Id> -f version=<version>`) to run the release for a tag that already exists but didn't trigger — it skips only the optional "create GitHub release" step, which only runs for an actual tag push.
+
 ## Trying a library change before release
 
 1. `dotnet pack src/<PackageId> -o ~/local-nuget -p:Version=<next>-dev.1`
