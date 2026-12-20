@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Small general-purpose helpers; currently a URL path combiner.</Description>
+        <PackageTags>utilities;url</PackageTags>
+    </PropertyGroup>
+
+</Project>

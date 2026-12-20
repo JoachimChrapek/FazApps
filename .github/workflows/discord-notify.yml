@@ -1,0 +1,72 @@
+name: Discord notification
+
+# Reusable workflow: posts a pipeline status message to Discord.
+# Called by the release workflows at their start and end.
+on:
+  workflow_call:
+    inputs:
+      pipeline:
+        description: 'Pipeline name shown in the message (e.g. PcAgent)'
+        required: true
+        type: string
+      status:
+        description: 'started | success | failure | cancelled'
+        required: true
+        type: string
+      version:
+        description: 'Version being released (falls back to the tag suffix)'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      DISCORD_WEBHOOK_URL:
+        required: false
+
+jobs:
+
+  notify:
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send Discord notification
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PIPELINE: ${{ inputs.pipeline }}
+          STATUS: ${{ inputs.status }}
+          VERSION: ${{ inputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::warning::DISCORD_WEBHOOK_URL is not set, skipping notification"
+            exit 0
+          fi
+
+          # strip prefix <Pipeline>/ from the tag name when no version was passed
+          version="${VERSION:-${GITHUB_REF_NAME##*/}}"
+          version="${version:-unknown}"
+
+          case "$STATUS" in
+            started)   title="🚀 $PIPELINE pipeline started";   color=3447003 ;;
+            success)   title="✅ $PIPELINE pipeline succeeded"; color=3066993 ;;
+            failure)   title="❌ $PIPELINE pipeline failed";    color=15158332 ;;
+            cancelled) title="⚪ $PIPELINE pipeline cancelled"; color=9807270 ;;
+            *)         title="$PIPELINE pipeline: $STATUS";     color=9807270 ;;
+          esac
+
+          payload=$(jq -n \
+            --arg title "$title" \
+            --argjson color "$color" \
+            --arg url "$RUN_URL" \
+            --arg version "$version" \
+            --arg actor "$GITHUB_ACTOR" \
+            --arg event "$GITHUB_EVENT_NAME" \
+            '{embeds: [{title: $title, url: $url, color: $color, timestamp: (now | todate), fields: [
+              {name: "Version", value: $version, inline: true},
+              {name: "Triggered by", value: $actor, inline: true},
+              {name: "Event", value: $event, inline: true}
+            ]}]}')
+
+          # a failed notification must not fail the release
+          curl -sS -f -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL" \
+            || echo "::warning::Failed to send Discord notification"

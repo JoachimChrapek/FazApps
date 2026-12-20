@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Deep merge and diff helpers for System.Text.Json JsonNode trees, plus a small camelCase JSON serialization utility with DI registration.</Description>
+        <PackageTags>json;merge;diff;serialization</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions"/>
+    </ItemGroup>
+
+</Project>

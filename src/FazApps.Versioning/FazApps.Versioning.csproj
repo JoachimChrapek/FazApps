@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>A small SemanticVersion value type with parsing and comparison operators.</Description>
+        <PackageTags>semver;versioning</PackageTags>
+    </PropertyGroup>
+
+</Project>

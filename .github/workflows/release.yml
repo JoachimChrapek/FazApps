@@ -1,0 +1,138 @@
+name: Release a package
+
+on:
+  push:
+    tags:
+      - '*/*'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package id, e.g. FazApps.Json or FazApp.Result'
+        required: true
+      version:
+        description: 'SemVer version to publish, e.g. 1.0.0'
+        required: true
+
+jobs:
+
+  resolve:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      package: ${{ steps.resolve.outputs.package }}
+      version: ${{ steps.resolve.outputs.version }}
+      project: ${{ steps.resolve.outputs.project }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve package id, version and project path
+        id: resolve
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            PACKAGE="${{ github.event.inputs.package }}"
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            PACKAGE="${TAG%%/*}"
+            VERSION="${TAG#*/}"
+          fi
+
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$VERSION' is not a valid SemVer version"
+            exit 1
+          fi
+
+          PROJECT="src/$PACKAGE/$PACKAGE.csproj"
+          if [ ! -f "$PROJECT" ]; then
+            echo "::error::No such project: $PROJECT"
+            exit 1
+          fi
+
+          echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "project=$PROJECT" >> "$GITHUB_OUTPUT"
+
+  notify-start:
+
+    needs: resolve
+    uses: ./.github/workflows/discord-notify.yml
+    with:
+      pipeline: ${{ needs.resolve.outputs.package }}
+      status: started
+      version: ${{ needs.resolve.outputs.version }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  release:
+
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore FazApps.sln
+
+      - name: Run the whole solution's tests
+        run: dotnet test --solution FazApps.sln -c Release
+
+      - name: Pack ${{ needs.resolve.outputs.package }} ${{ needs.resolve.outputs.version }}
+        run: |
+          dotnet pack ${{ needs.resolve.outputs.project }} -c Release \
+            -p:Version=${{ needs.resolve.outputs.version }} \
+            -o artifacts
+
+      # Trusted Publishing: exchanges this workflow run's OIDC token for a short-lived
+      # nuget.org API key, so no long-lived secret is stored in the repo. Requires a
+      # Trusted Publishing policy on nuget.org for this repo + this workflow file.
+      # See README.md / the owner's setup notes for the exact policy fields.
+      - name: NuGet login (Trusted Publishing)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # Fallback, if Trusted Publishing isn't available: remove the two steps above,
+      # add a NUGET_API_KEY repository secret, and push with
+      # --api-key ${{ secrets.NUGET_API_KEY }} instead.
+      - name: Push to NuGet.org
+        run: |
+          dotnet nuget push artifacts/*.nupkg \
+            --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
+
+      - name: Create GitHub release
+        if: ${{ github.event_name == 'push' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ needs.resolve.outputs.package }} ${{ needs.resolve.outputs.version }}
+          files: artifacts/*.nupkg
+
+  notify-end:
+
+    needs: [resolve, release]
+    if: ${{ always() }}
+    uses: ./.github/workflows/discord-notify.yml
+    with:
+      pipeline: ${{ needs.resolve.outputs.package }}
+      status: ${{ needs.release.result == 'success' && 'success' || (needs.release.result == 'cancelled' && 'cancelled' || 'failure') }}
+      version: ${{ needs.resolve.outputs.version }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

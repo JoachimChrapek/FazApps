@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Yet another Result pattern implementation, with a non-generic Result and a generic Result&lt;T&gt;.</Description>
+        <PackageTags>result;error-handling</PackageTags>
+    </PropertyGroup>
+
+</Project>

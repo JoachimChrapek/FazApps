@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+
+  build-test-pack:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore FazApps.sln
+
+      - name: Build
+        run: dotnet build FazApps.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution FazApps.sln -c Release --no-build
+
+      - name: Pack (sanity check only, not published)
+        run: dotnet pack FazApps.sln -c Release --no-build -o artifacts
